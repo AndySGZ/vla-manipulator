@@ -1,0 +1,106 @@
+<mujoco model="so101_desk_place">
+  <!-- A desk modelled on the real SO-101 recordings: wooden desk, a black mat
+       to place onto, a red cube to pick, and the kind of clutter that fills a
+       real camera frame (keyboard, monitor edge, cables).  The point of the
+       clutter is not the task -- it is that the policy has to ignore it. -->
+
+  <include file="../../vla-manipulator/simulation/so101/assets/so101_new_calib.xml"/>
+
+  <compiler angle="radian"
+            meshdir="../../vla-manipulator/simulation/so101/assets/assets"
+            autolimits="true"/>
+
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"
+          cone="elliptic" impratio="10"/>
+
+  <visual>
+    <headlight diffuse="0.40 0.40 0.40" ambient="0.28 0.28 0.28" specular="0.1 0.1 0.1"/>
+    <global azimuth="150" elevation="-25" offwidth="1280" offheight="960"/>
+    <map znear="0.01" zfar="10"/>
+    <quality shadowsize="4096"/>
+  </visual>
+
+  <asset>
+    <texture name="skybox" type="skybox" builtin="gradient"
+             rgb1="0.55 0.62 0.72" rgb2="0.10 0.12 0.16" width="512" height="1024"/>
+    <texture name="floor_texture" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.16 0.17 0.19" rgb2="0.22 0.23 0.26"/>
+    <material name="floor_material" texture="floor_texture" texrepeat="6 6" texuniform="true"/>
+    <texture name="table_texture" type="2d" builtin="flat" width="256" height="256"
+             rgb1="0.78 0.70 0.58" rgb2="0.78 0.70 0.58"/>
+    <material name="table_material" texture="table_texture" specular="0.15" shininess="0.2"/>
+    <material name="frame_material" rgba="0.30 0.32 0.35 1"/>
+    <material name="backdrop_material" rgba="0.86 0.87 0.89 1"/>
+
+    <!-- Near-black, slightly glossy like the real mouse pad. -->
+    <material name="mat_material" rgba="0.05 0.055 0.06 1" specular="0.25" shininess="0.35"/>
+    <material name="clutter_dark" rgba="0.16 0.17 0.19 1" specular="0.1" shininess="0.2"/>
+    <material name="clutter_grey" rgba="0.35 0.36 0.38 1"/>
+    <material name="screen_material" rgba="0.09 0.11 0.16 1" specular="0.6" shininess="0.8"/>
+    <material name="cable_material" rgba="0.10 0.10 0.11 1"/>
+
+    <material name="object_red" rgba="0.85 0.09 0.07 1"/>
+  </asset>
+
+  <default>
+    <default class="table_object">
+      <geom density="900" friction="1.5 0.05 0.0015" condim="6"
+            solref="0.008 1" solimp="0.95 0.99 0.001"/>
+    </default>
+    <default class="furniture">
+      <geom condim="3" friction="1.0 0.02 0.002"/>
+    </default>
+    <default class="decor">
+      <geom contype="0" conaffinity="0" group="2"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <light name="key" pos="0.55 -0.45 1.30" dir="-0.35 0.30 -1" directional="true"
+           diffuse="0.50 0.50 0.50" specular="0.15 0.15 0.15" castshadow="true"/>
+    <light name="fill" pos="0.10 0.60 1.00" dir="0.20 -0.45 -1" directional="true"
+           diffuse="0.22 0.22 0.22" castshadow="false"/>
+
+    <geom name="tabletop" class="furniture" type="box" pos="0.40 0 -0.02"
+          size="0.45 0.42 0.02" material="table_material"/>
+    <geom name="floor" class="furniture" type="plane" pos="0.40 0 -0.72"
+          size="3 3 0.1" material="floor_material"/>
+
+    <body name="table_frame" pos="0.40 0 0" childclass="decor">
+      <geom type="box" pos="-0.42 -0.39 -0.37" size="0.025 0.025 0.35" material="frame_material"/>
+      <geom type="box" pos="-0.42 0.39 -0.37" size="0.025 0.025 0.35" material="frame_material"/>
+      <geom type="box" pos="0.42 -0.39 -0.37" size="0.025 0.025 0.35" material="frame_material"/>
+      <geom type="box" pos="0.42 0.39 -0.37" size="0.025 0.025 0.35" material="frame_material"/>
+    </body>
+
+    <!-- The place target: a flat black mat, 200 x 160 mm.  Collision is on so
+         a dropped cube lands on it rather than sinking through. -->
+    <geom name="place_mat" class="furniture" type="box" pos="0.25 -0.12 0.002"
+          size="0.10 0.08 0.002" friction="1.2 0.05 0.002" material="mat_material"/>
+
+    <!-- Clutter, all static: keyboard, monitor edge, cables. -->
+    <geom name="keyboard" class="furniture" type="box" pos="0.34 0.30 0.008"
+          size="0.19 0.07 0.008" material="clutter_dark"/>
+    <geom name="monitor" class="furniture" type="box" pos="-0.04 0.30 0.20"
+          size="0.012 0.17 0.11" material="screen_material"/>
+    <geom name="monitor_base" class="furniture" type="box" pos="-0.04 0.30 0.01"
+          size="0.09 0.06 0.01" material="clutter_grey"/>
+    <geom name="cable_a" class="furniture" type="capsule" pos="0.04 -0.28 0.008"
+          size="0.006 0.14" quat="0.92388 0.38268 0 0" material="cable_material"/>
+    <geom name="cable_b" class="furniture" type="capsule" pos="0.10 -0.33 0.008"
+          size="0.005 0.10" quat="0.96593 0 0.25882 0" material="cable_material"/>
+
+    <!-- The pick target.  A 30 mm cube, ~24 g, matching the real prop. -->
+    <body name="cube_red" pos="0.25 0.08 0.015">
+      <freejoint name="cube_red_free"/>
+      <geom name="cube_red_geom" class="table_object" type="box"
+            size="0.015 0.015 0.015" material="object_red"/>
+    </body>
+
+    <!-- Policy camera: oblique 40-degree view from the operator side, 640x480,
+         the same framing the real recordings use (arm at the right, mat to the
+         left, clutter in the background). -->
+    <camera name="global_camera" pos="0.02 0.62 0.52"
+            quat="-0.1491 -0.0749 0.4426 0.8810" fovy="50"/>
+  </worldbody>
+</mujoco>
